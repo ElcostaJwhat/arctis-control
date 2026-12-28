@@ -18,6 +18,8 @@ rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 cp "$BIN/NovaEQ" "$APP/Contents/MacOS/ArctisControl"
 cp "$BIN/novaeq-cli" build/novaeq-cli
+# debug symbols contain the paths of the machine that built the app
+strip -S "$APP/Contents/MacOS/ArctisControl" build/novaeq-cli
 
 # Icon: Resources/icon-1024.png (regenerate with scripts/make-icon.swift) → AppIcon.icns
 [[ -f Resources/icon-1024.png ]] || swift scripts/make-icon.swift Resources/icon-1024.png

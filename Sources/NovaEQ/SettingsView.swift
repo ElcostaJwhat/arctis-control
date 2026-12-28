@@ -135,9 +135,10 @@ struct SettingsView: View {
         Section("General") {
             toggle("Open at login", isOn: state.launchAtLogin, set: state.setLaunchAtLogin)
             LanguagePicker()
+            LabeledContent("Version") { Text(verbatim: appVersion) }
             LabeledContent("Based on") {
                 Link(destination: URL(string: "https://github.com/alessandroros/NovaEQ")!) {
-                    Text(verbatim: "NovaEQ \(appVersion)")
+                    Text(verbatim: "NovaEQ 1.3.1")
                 }
             }
             Button("Quit Arctis Control") { NSApp.terminate(nil) }

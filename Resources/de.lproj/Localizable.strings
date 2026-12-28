@@ -133,3 +133,4 @@
 "Restart" = "Neu starten";
 "Automatic crackling repair" = "Knistern automatisch beheben";
 "After many volume or equalizer changes, the sound is cut for half a second to realign the base. Never during a call" = "Nach vielen Änderungen an Lautstärke oder Equalizer setzt der Ton eine halbe Sekunde aus, um die Basis neu abzugleichen. Nie während eines Anrufs";
+"Version" = "Version";

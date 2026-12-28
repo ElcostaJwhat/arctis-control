@@ -133,3 +133,4 @@
 "Restart" = "Restart";
 "Automatic crackling repair" = "Automatic crackling repair";
 "After many volume or equalizer changes, the sound is cut for half a second to realign the base. Never during a call" = "After many volume or equalizer changes, the sound is cut for half a second to realign the base. Never during a call";
+"Version" = "Version";

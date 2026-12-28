@@ -1,4 +1,4 @@
-## Arctis Control (December 2026)
+## Arctis Control 2.0.0 (December 2026)
 
 Modified version of NovaEQ 1.3.1, with a new name, icon and interface.
 

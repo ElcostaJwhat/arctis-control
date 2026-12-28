@@ -133,3 +133,4 @@
 "Restart" = "Relancer";
 "Automatic crackling repair" = "Réparation automatique du grésillement";
 "After many volume or equalizer changes, the sound is cut for half a second to realign the base. Never during a call" = "Après beaucoup de changements de volume ou d'égaliseur, le son se coupe une demi-seconde pour recaler la base. Jamais pendant un appel";
+"Version" = "Version";

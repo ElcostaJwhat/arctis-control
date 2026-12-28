@@ -32,7 +32,19 @@ The features added here have only been used with one `1038:12E0`. The wired Nova
 
 ## Install
 
-There is no ready-made download: build it with Xcode 16 or later.
+1. Download `Arctis-Control-x.y.z.zip` from the [latest release](https://github.com/ElcostaJwhat/arctis-control/releases/latest) and unzip it.
+2. Move `Arctis Control.app` to `Applications`. Quit NovaEQ first if you use it: both apps control the same base and share the same profiles file.
+3. Open it. The app is **not notarized by Apple**, so macOS blocks it the first time: go to **System Settings → Privacy & Security** and click **Open Anyway**.
+
+macOS then asks for these permissions:
+
+- **Accessibility**, for the volume keys. The app only receives media keys, never what you type.
+- **Notifications**, for the battery.
+- **Audio capture**, only if you turn on ChatMix. Nothing is recorded.
+
+### Build from source
+
+Requires Xcode 16 or later.
 
 ```bash
 git clone https://github.com/ElcostaJwhat/arctis-control.git
@@ -40,15 +52,7 @@ cd arctis-control
 ./build-app.sh
 ```
 
-Then move `build/Arctis Control.app` to `Applications`. Quit NovaEQ first if you use it: both apps control the same base and share the same profiles file.
-
-macOS asks for these permissions:
-
-- **Accessibility**, for the volume keys. The app only receives media keys, never what you type.
-- **Notifications**, for the battery.
-- **Audio capture**, only if you turn on ChatMix. Nothing is recorded.
-
-Without a signing certificate, macOS forgets the Accessibility permission after each build. To keep it, create a code signing certificate in Keychain Access and pass its name: `NOVAEQ_SIGN_IDENTITY="My certificate" ./build-app.sh`.
+The app is in `build/Arctis Control.app`. Without a signing certificate, macOS forgets the Accessibility permission after each build. To keep it, create a code signing certificate in Keychain Access and pass its name: `NOVAEQ_SIGN_IDENTITY="My certificate" ./build-app.sh`.
 
 ## Good to know
 
