@@ -20,6 +20,8 @@ public final class NovaDevice {
     public enum Command: UInt8 {
         case saveToFlash = 0x09
         case readAudio = 0x20
+        /// Base volume as an attenuation: 0 = loudest, 56 = silent (checked on a Nova Pro Wireless)
+        case volume = 0x25
         case highGain = 0x27
         case eqPreset = 0x2E
         case customEQ = 0x33
@@ -142,11 +144,12 @@ public final class NovaDevice {
 
     // MARK: - Comandi
 
-    /// Sets the custom EQ (10 bands in dB). Switches the base to the custom preset.
+    /// Sets the custom EQ (10 bands in dB). Switches the base to the custom preset, unless
+    /// `selectPreset` is false because it was just done.
     @discardableResult
-    public func setEqualizer(_ bands: [Double], persist: Bool = false) -> Bool {
+    public func setEqualizer(_ bands: [Double], selectPreset: Bool = true, persist: Bool = false) -> Bool {
         guard bands.count == Self.bandCount else { return false }
-        guard send(.eqPreset, [0x04]) else { return false }
+        if selectPreset, !send(.eqPreset, [0x04]) { return false }
         let values = bands.map { db -> UInt8 in
             let clamped = min(max(db, Self.bandRange.lowerBound), Self.bandRange.upperBound)
             let snapped = (clamped / Self.bandStep).rounded() * Self.bandStep

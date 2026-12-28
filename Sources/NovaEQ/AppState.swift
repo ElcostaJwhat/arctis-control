@@ -53,10 +53,39 @@ final class AppState: ObservableObject {
     ]
     private var chatMixEngine: AnyObject?
 
+    // Low battery notification and automatic sidetone in Discord calls (both on by default)
+    @Published private(set) var batteryAlertEnabled = UserDefaults.standard.object(forKey: "batteryAlert") as? Bool ?? true
+    @Published private(set) var callSidetoneEnabled = UserDefaults.standard.object(forKey: "callSidetone") as? Bool ?? true
+    private var batteryAlert = BatteryAlert()
+    private let callMonitor = CallMonitor()
+
+    // Keyboard volume keys
+    @Published private(set) var volumeKeysEnabled = UserDefaults.standard.object(forKey: "volumeKeys") as? Bool ?? true
+    /// Notches of the base per key press
+    @Published private(set) var volumeStep: Int = {
+        let saved = UserDefaults.standard.object(forKey: "volumeStep") as? Int ?? BaseVolume.defaultStep
+        return min(max(saved, BaseVolume.steps.lowerBound), BaseVolume.steps.upperBound)
+    }()
+    let volumeKeys = VolumeKeyTap()
+    private var pendingVolume: (steps: Int, since: Date)?
+    /// When the volume was last read or written: the knob can change it without telling us
+    private var volumeKnownAt = Date.distantPast
+
     private let device = NovaDevice()
     private let store = ProfileStore()
     private var applyTask: Task<Void, Never>?
     private var saveTask: Task<Void, Never>?
+    private var throttle = CommandThrottle()
+    private var equalizerSentAt = Date.distantPast
+    let audio = HeadsetAudio()
+    /// Reopens the audio stream by itself after many volume or equalizer changes
+    @Published private(set) var autoRepairEnabled = UserDefaults.standard.object(forKey: "autoRepair") as? Bool ?? true
+    private var resync = ResyncPolicy()
+    private var resyncTask: Task<Void, Never>?
+    private var volumeSentAt = Date.distantPast
+    private var knobTask: Task<Void, Never>?
+    /// The wireless link is being restarted (troubleshooting)
+    @Published private(set) var relinking = false
     private var pollTimer: Timer?
     private let demo: Bool
 
@@ -99,7 +128,32 @@ final class AppState: ObservableObject {
         // give the dial back its normal volume role and restore app audio when NovaEQ quits
         NotificationCenter.default.addObserver(forName: NSApplication.willTerminateNotification, object: nil,
                                                queue: .main) { [weak self] _ in
-            MainActor.assumeIsolated { self?.shutDownChatMix() }
+            MainActor.assumeIsolated {
+                self?.shutDownChatMix()
+                self?.saveNow()
+                self?.endCallSidetone()
+            }
+        }
+
+        callMonitor.onChange = { [weak self] inCall in
+            guard let self else { return }
+            if inCall { self.startCallSidetone() } else { self.turnOffSidetone(); self.scheduleResync() }
+        }
+        if callSidetoneEnabled { callMonitor.start() }
+        audio.start()
+        if batteryAlertEnabled { Notifier.shared.requestPermission() }
+
+        volumeKeys.shouldHandle = { [weak self] in self?.connected == true && self?.model?.isWireless == true }
+        volumeKeys.onKey = { [weak self] up in
+            guard let self else { return }
+            if up, self.audio.muted { self.audio.setMuted(false) } // like macOS does
+            self.changeVolume(by: up ? self.volumeStep : -self.volumeStep)
+        }
+        if volumeKeysEnabled {
+            // ask for the permission by itself only once; the button in Settings asks again
+            let asked = UserDefaults.standard.bool(forKey: "volumeKeysAsked")
+            UserDefaults.standard.set(true, forKey: "volumeKeysAsked")
+            volumeKeys.start(prompt: !asked)
         }
 
         // battery, ANC and headset state are not always notified: read them again every 30 s
@@ -118,7 +172,8 @@ final class AppState: ObservableObject {
         selectedID = profile.id
         applyTask?.cancel()
         bands = profile.bands
-        applyNow(persist: true)
+        applyNow()
+        scheduleSave()
     }
 
     func saveAsNew(name: String) {
@@ -160,13 +215,105 @@ final class AppState: ObservableObject {
     func set(_ command: NovaDevice.Command, _ value: Int, persist: Bool = true,
              _ local: (inout NovaSettings) -> Void) {
         local(&settings)
-        device.set(command, UInt8(clamping: value), persist: false)
-        guard persist else { return }
+        send(command, UInt8(clamping: value))
+        if persist { scheduleSave() }
+    }
+
+    /// Sends at most one value every 60 ms per setting: a flood of commands can upset the base
+    private func send(_ command: NovaDevice.Command, _ value: UInt8) {
+        if command == .volume {
+            volumeSentAt = Date()
+            noteStreamDisturbance()
+        }
+        switch throttle.submit(command.rawValue, value, at: ProcessInfo.processInfo.systemUptime) {
+        case .send: device.set(command, value, persist: false)
+        case .wait: break
+        case .scheduleFlush:
+            Task { [weak self] in
+                try? await Task.sleep(for: .seconds(CommandThrottle.interval))
+                guard let self,
+                      let latest = self.throttle.flush(command.rawValue, at: ProcessInfo.processInfo.systemUptime) else { return }
+                self.device.set(command, latest, persist: false)
+            }
+        }
+    }
+
+    /// One flash write once the changes stop
+    private func scheduleSave() {
         saveTask?.cancel()
         saveTask = Task { [weak self] in
             try? await Task.sleep(for: .seconds(1.5))
             guard !Task.isCancelled else { return }
-            self?.device.saveState()
+            self?.saveNow()
+        }
+    }
+
+    /// Does nothing when no save is waiting
+    private func saveNow() {
+        guard let task = saveTask else { return }
+        task.cancel()
+        saveTask = nil
+        device.saveState()
+    }
+
+    // MARK: - Automatic repair of the crackling
+
+    func setAutoRepairEnabled(_ on: Bool) {
+        autoRepairEnabled = on
+        if !demo { UserDefaults.standard.set(on, forKey: "autoRepair") }
+        resync.reset()
+        resyncTask?.cancel()
+    }
+
+    /// Volume and equalizer changes are what makes the base crackle
+    private func noteStreamDisturbance(weight: Int = 1) {
+        guard autoRepairEnabled, !demo else { return }
+        resync.noteChange(weight: weight, at: ProcessInfo.processInfo.systemUptime)
+        scheduleResync()
+    }
+
+    private func scheduleResync() {
+        guard autoRepairEnabled, resync.isDue else { return }
+        resyncTask?.cancel()
+        resyncTask = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(ResyncPolicy.quietTime))
+            guard let self, !Task.isCancelled, self.connected, !self.chatMixEnabled else { return }
+            // never in the middle of a call: the end of a Discord call, or the next change, tries again
+            let inCall = CallMonitor.microphoneInUse(by: self.chatApps + ["com.hnc.Discord"])
+            guard self.resync.shouldResync(at: ProcessInfo.processInfo.systemUptime, inCall: inCall) else { return }
+            self.resync.reset()
+            await self.audio.restartStream(quick: true)
+        }
+    }
+
+    /// The volume was changed on the base or the headset: read it again once the knob stops
+    private func knobTurned() {
+        guard Date().timeIntervalSince(volumeSentAt) > 0.5 else { return } // echo of our own change
+        noteStreamDisturbance()
+        knobTask?.cancel()
+        knobTask = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(0.3))
+            guard !Task.isCancelled else { return }
+            self?.device.send(.readAudio)
+        }
+    }
+
+    // MARK: - Troubleshooting
+
+    /// Makes the headset and the base connect again, by switching the wireless mode and back.
+    /// The mode is never saved, so a power cycle always brings back the user's choice.
+    func restartWirelessLink() {
+        guard !demo, !relinking, connected, let range = settings.rangeMode else { return }
+        relinking = true
+        saveNow() // or the temporary mode could be saved with it
+        Task {
+            device.set(.wirelessMode, range ? 0 : 1, persist: false)
+            try? await Task.sleep(for: .seconds(2))
+            device.set(.wirelessMode, range ? 1 : 0, persist: false)
+            settings.rangeMode = range
+            try? await Task.sleep(for: .seconds(1))
+            relinking = false
+            device.requestAllSettings()
         }
     }
 
@@ -259,6 +406,105 @@ final class AppState: ObservableObject {
         if #available(macOS 14.2, *) { (chatMixEngine as? ChatMixEngine)?.stop() }
     }
 
+    // MARK: - Sidetone in Discord calls
+
+    func setCallSidetoneEnabled(_ on: Bool) {
+        guard !demo else { return }
+        callSidetoneEnabled = on
+        UserDefaults.standard.set(on, forKey: "callSidetone")
+        if on {
+            callMonitor.start()
+        } else {
+            endCallSidetone()
+            callMonitor.stop()
+        }
+    }
+
+    /// Maximum sidetone, not saved to flash: it only lasts for the call
+    private func startCallSidetone() {
+        guard connected else { return }
+        set(.sidetone, 3, persist: false) { $0.sidetone = 3 }
+    }
+
+    /// Saved to flash, in case another setting was saved during the call (that stores the sidetone too)
+    private func turnOffSidetone() {
+        guard connected else { return }
+        settings.sidetone = 0
+        device.set(.sidetone, 0)
+    }
+
+    /// NovaEQ quits or the option is turned off in the middle of a call
+    private func endCallSidetone() {
+        if callMonitor.inCall { turnOffSidetone() }
+    }
+
+    // MARK: - Keyboard volume keys
+
+    func setVolumeKeysEnabled(_ on: Bool) {
+        guard !demo else { return }
+        volumeKeysEnabled = on
+        UserDefaults.standard.set(on, forKey: "volumeKeys")
+        if on { volumeKeys.start(prompt: true) } else { volumeKeys.stop() }
+    }
+
+    func setVolumeStep(_ step: Int) {
+        volumeStep = step
+        if !demo { UserDefaults.standard.set(step, forKey: "volumeStep") }
+    }
+
+    /// Volume slider in the panel
+    func setVolume(_ level: Int) {
+        guard connected, level != settings.volumeLevel else { return }
+        if !demo { send(.volume, UInt8(BaseVolume.converted(level))) }
+        settings.volumeLevel = level
+        settings.volumePercent = BaseVolume.percent(level)
+        volumeKnownAt = Date()
+    }
+
+    private func changeVolume(by steps: Int) {
+        let now = Date()
+        // steps still waiting for an answer that never came are dropped
+        let waiting = pendingVolume.flatMap { now.timeIntervalSince($0.since) < 1 ? $0 : nil }
+        pendingVolume = (steps: (waiting?.steps ?? 0) + steps, since: waiting?.since ?? now)
+        if now.timeIntervalSince(volumeKnownAt) < 1 {
+            applyPendingVolume()
+        } else if waiting == nil {
+            device.send(.readAudio) // start from the real level, or the volume could jump
+        }
+    }
+
+    private func applyPendingVolume() {
+        guard let pending = pendingVolume, let level = settings.volumeLevel else { return }
+        pendingVolume = nil
+        guard Date().timeIntervalSince(pending.since) < 1 else { return }
+        let target = BaseVolume.adding(pending.steps, to: level)
+        if target != level {
+            send(.volume, UInt8(BaseVolume.converted(target)))
+            settings.volumeLevel = target
+            settings.volumePercent = BaseVolume.percent(target)
+        }
+        volumeKnownAt = Date()
+        VolumeHUD.show(percent: BaseVolume.percent(target))
+    }
+
+    // MARK: - Battery notification
+
+    func setBatteryAlertEnabled(_ on: Bool) {
+        guard !demo else { return }
+        batteryAlertEnabled = on
+        batteryAlert = BatteryAlert()
+        UserDefaults.standard.set(on, forKey: "batteryAlert")
+        if on { Notifier.shared.requestPermission() }
+    }
+
+    private func checkBattery(_ percent: Int) {
+        guard batteryAlertEnabled else { return }
+        let charging = settings.headsetStatus == .charging || settings.headsetStatus == .charged
+        if batteryAlert.update(percent: percent, charging: charging) {
+            Notifier.shared.batteryLow(percent: percent, spare: settings.spareBattery)
+        }
+    }
+
     func setLaunchAtLogin(_ on: Bool) {
         do {
             if on { try SMAppService.mainApp.register() } else { try SMAppService.mainApp.unregister() }
@@ -277,9 +523,11 @@ final class AppState: ObservableObject {
             if let basePreset {
                 device.set(.eqPreset, UInt8(clamping: basePreset), persist: false)
             } else {
-                applyNow(persist: false)
+                equalizerSentAt = .distantPast
+                applyNow()
             }
             device.requestAllSettings()
+            if callMonitor.inCall { startCallSidetone() }
         } else {
             settings = NovaSettings()
         }
@@ -289,6 +537,8 @@ final class AppState: ObservableObject {
     private func handle(_ report: [UInt8]) {
         guard report.count > 1 else { return }
         let headsetWasOn = settings.headsetConnected
+        // unsolicited reports have ID 07
+        if report[0] == 0x07, report[1] == NovaDevice.Command.volume.rawValue { knobTurned() }
         settings.apply(report: report)
         if headsetWasOn == false, settings.headsetConnected == true { applyPendingNoiseMode() }
         // while it is off, keep showing the mode the user picked, not the base's stale value
@@ -301,6 +551,10 @@ final class AppState: ObservableObject {
             if #available(macOS 14.2, *) {
                 (chatMixEngine as? ChatMixEngine)?.setLevels(game: chatMixLevels.game, chat: chatMixLevels.chat)
             }
+        }
+        if report[1] == NovaDevice.Command.readAudio.rawValue {
+            volumeKnownAt = Date()
+            applyPendingVolume()
         }
         // Preset changed on the base knob, by another tool, or our own write echoed back.
         // The base does not always notify it, so the audio status read (polled, and on
@@ -326,18 +580,25 @@ final class AppState: ObservableObject {
         applyTask = Task { [weak self] in
             try? await Task.sleep(for: .milliseconds(80))
             guard !Task.isCancelled else { return }
-            self?.applyNow(persist: false)
+            self?.applyNow()
         }
         persist()
     }
 
-    private func applyNow(persist save: Bool) {
-        device.setEqualizer(bands, persist: save)
+    private func applyNow() {
+        // selecting the custom preset once is enough while the curve is being changed
+        let recent = settings.eqPreset == NovaSettings.customPreset && Date().timeIntervalSince(equalizerSentAt) < 2
+        if device.setEqualizer(bands, selectPreset: !recent) {
+            settings.eqPreset = NovaSettings.customPreset
+            equalizerSentAt = Date()
+            noteStreamDisturbance(weight: 2)
+        }
         persist()
     }
 
     private func recordBattery() {
         guard settings.headsetConnected == true, let percent = settings.headsetBattery else { return }
+        checkBattery(percent)
         let now = Date()
         batteryHistory.append(.init(date: now, percent: percent))
         batteryHistory.removeAll { now.timeIntervalSince($0.date) > 12 * 3600 }
@@ -357,6 +618,7 @@ final class AppState: ObservableObject {
         s.micVolume = 8
         s.micLEDBrightness = 3
         s.highGain = false
+        s.volumeLevel = 25
         s.volumePercent = 45
         s.surround = false
         s.eqPreset = 4

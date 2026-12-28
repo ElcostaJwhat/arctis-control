@@ -2,7 +2,7 @@ import AppKit
 import SwiftUI
 
 /// Lets the user pick the app language (or follow the system) and relaunches the app.
-struct LanguageMenu: View {
+struct LanguagePicker: View {
     static let languages: [(code: String, name: String)] = [
         ("en", "English"),
         ("it", "Italiano"),
@@ -20,26 +20,11 @@ struct LanguageMenu: View {
     }
 
     var body: some View {
-        Menu {
-            Button { choose(nil) } label: {
-                checkmarked(current == nil, String(localized: "System language"))
-            }
+        Picker("Language", selection: Binding(get: { current }, set: { choose($0) })) {
+            Text("System language").tag(String?.none)
             Divider()
-            ForEach(Self.languages, id: \.code) { lang in
-                Button { choose(lang.code) } label: { checkmarked(current == lang.code, lang.name) }
-            }
-        } label: {
-            Image(systemName: "globe")
+            ForEach(Self.languages, id: \.code) { Text(verbatim: $0.name).tag(String?.some($0.code)) }
         }
-        .menuStyle(.borderlessButton)
-        .menuIndicator(.hidden)
-        .fixedSize()
-        .help(String(localized: "Language"))
-    }
-
-    @ViewBuilder
-    private func checkmarked(_ on: Bool, _ title: String) -> some View {
-        if on { Label(title, systemImage: "checkmark") } else { Text(title) }
     }
 
     private func choose(_ code: String?) {

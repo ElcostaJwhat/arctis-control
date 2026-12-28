@@ -1,29 +1,25 @@
-/* NovaEQ – fr */
+/* Arctis Control – fr */
 
 "%@ (modified)" = "%@ (modifié)";
 "%@ dB · double-click to reset" = "%@ dB · double-clic pour réinitialiser";
 "%lld min" = "%lld min";
 "ANC" = "ANC";
-"Audio" = "Audio";
 "Auto power off" = "Extinction automatique";
 "Auto" = "Auto";
 "Base connected · headset off" = "Base connectée · casque éteint";
-"Base preset: %@" = "Préréglage de la base : %@";
 "Base presets" = "Préréglages de la base";
 "Base station display" = "Écran de la base";
 "Base station not connected" = "Base non connectée";
-"Base volume" = "Volume de la base";
 "Bass Boost" = "Basses renforcées";
 "Bluetooth at power on" = "Bluetooth à l'allumage";
 "Bluetooth calls" = "Appels Bluetooth";
 "Bluetooth" = "Bluetooth";
 "Brightness" = "Luminosité";
 "Cancel" = "Annuler";
-"Connected" = "Connectée";
+"Connected" = "Connecté";
 "Delete" = "Supprimer";
 "Detailed" = "Détaillé";
 "Dim after" = "Atténuer après";
-"Equalizer" = "Égaliseur";
 "Error" = "Erreur";
 "FPS (footsteps)" = "FPS (pas)";
 "Flat" = "Plat";
@@ -41,10 +37,8 @@
 "Mic mute LED" = "LED micro coupé";
 "Mic volume" = "Volume du micro";
 "Microphone" = "Microphone";
-"Mode" = "Mode";
 "More maximum volume; may add hiss and distortion" = "Volume maximal plus élevé ; peut ajouter du souffle et de la distorsion";
 "Music (V)" = "Musique (V)";
-"Name" = "Nom";
 "Never" = "Jamais";
 "Not connected" = "Non connecté";
 "Off" = "Désactivé";
@@ -54,8 +48,6 @@
 "Profile %lld" = "Profil %lld";
 "Profile name" = "Nom du profil";
 "Range" = "Range";
-"Rename profile" = "Renommer le profil";
-"Rename" = "Renommer";
 "Rename…" = "Renommer…";
 "Reset" = "Réinitialiser";
 "Save as…" = "Enregistrer sous…";
@@ -74,25 +66,14 @@
 "Unsaved" = "Non enregistré";
 "Update" = "Mettre à jour";
 "Voice / Podcast" = "Voix / Podcast";
-"Wireless" = "Sans fil";
-"e.g. Movie night" = "ex. Soirée film";
-"preset" = "préréglage";
 
 /* Dashboard redesign */
-"App" = "App";
-"Battery" = "Batterie";
 "Charged" = "Chargée";
 "Charging" = "En charge";
-"GitHub" = "GitHub";
 "No data yet" = "Pas encore de données";
-"Noise control" = "Contrôle du bruit";
 "Profiles" = "Profils";
-"Quit NovaEQ" = "Quitter NovaEQ";
 "Overview" = "Aperçu";
-"Spare battery" = "Batterie de rechange";
-"Status" = "État";
-"Transp." = "Transp.";
-"Version" = "Version";
+"Spare" = "Rechange";
 
 /* ChatMix */
 "Add" = "Ajouter";
@@ -107,16 +88,48 @@
 "The headset is not available as an audio device" = "Le casque n'est pas disponible comme périphérique audio";
 
 /* Updates */
-"Check for updates" = "Rechercher les mises à jour";
-"Copied — paste it in Terminal" = "Copié — collez-le dans le Terminal";
-"Copy %@" = "Copier %@";
-"Download" = "Télécharger";
-"NovaEQ %@ is available" = "NovaEQ %@ est disponible";
-"Once a day NovaEQ asks GitHub for the latest version. Nothing else is sent." = "Une fois par jour, NovaEQ demande la dernière version à GitHub. Rien d'autre n'est envoyé.";
 "Headset off: your choice is applied when you turn it on" = "Casque éteint : appliqué à l’allumage";
 "Not supported yet" = "Pas encore pris en charge";
-"NovaEQ found your %@, but it only supports the Arctis Nova Pro Wireless for now." = "NovaEQ a détecté votre %@, mais ne prend en charge que l’Arctis Nova Pro Wireless pour l’instant.";
-"Ask for support on GitHub" = "Demander la prise en charge sur GitHub";
 "Game presets" = "Préréglages de jeux";
 "Experimental support for this model." = "Prise en charge expérimentale de ce modèle.";
-"Report a problem" = "Signaler un problème";
+
+/* Battery notification, sidetone in Discord calls */
+"Max in Discord calls" = "Maximum en appel Discord";
+"Sets the sidetone to High when a Discord call starts and turns it off when the call ends" = "Met le retour de voix sur Élevé au début d'un appel Discord et le désactive à la fin";
+"Notify at %lld%% battery" = "Notification à %lld%% de batterie";
+"Swapping the battery before it is empty makes it last longer" = "Changer la batterie avant qu'elle soit vide prolonge sa durée de vie";
+"Headset battery at %lld%%" = "Batterie du casque à %lld%%";
+"Swap it now to make it last longer. Spare battery: %lld%%." = "Changez-la maintenant pour préserver sa durée de vie. Batterie de rechange : %lld%%.";
+"Swap it now to make it last longer." = "Changez-la maintenant pour préserver sa durée de vie.";
+
+/* Keyboard volume keys */
+"Keyboard volume keys" = "Touches de volume du clavier";
+"The Mac volume keys change the base volume while the headset is the sound output." = "Les touches de volume du Mac règlent le volume de la base quand le casque est la sortie audio.";
+"Allow in Accessibility…" = "Autoriser dans Accessibilité…";
+
+/* Arctis Control interface */
+"My profiles" = "Mes profils";
+"Presets" = "Préréglages";
+"Volume" = "Volume";
+"Sound" = "Son";
+"General" = "Général";
+"Wireless mode" = "Mode sans fil";
+"Battery, last 12 hours" = "Batterie, 12 dernières heures";
+"Based on" = "Basé sur";
+"Quit Arctis Control" = "Quitter Arctis Control";
+"Found your %@, but only the Arctis Nova Pro Wireless is supported for now." = "Votre %@ est détecté, mais seul l’Arctis Nova Pro Wireless est pris en charge pour l’instant.";
+"Volume step" = "Pas du volume";
+"How much each key press changes the volume, out of the 56 levels of the base" = "Nombre de crans par appui, sur les 56 de la base";
+
+/* Mute and troubleshooting */
+"Mute" = "Couper le son";
+"Unmute" = "Rétablir le son";
+"Muted" = "Muet";
+"Troubleshooting" = "Dépannage";
+"Restart the sound" = "Redémarrer le son";
+"If the headset crackles, try this first. The sound stops for about 2 seconds" = "À essayer en premier si le casque grésille. Le son se coupe environ 2 secondes";
+"Restart the wireless link" = "Relancer la liaison sans fil";
+"If it still crackles. The headset may disconnect for a few seconds" = "Si ça grésille encore. Le casque peut se déconnecter quelques secondes";
+"Restart" = "Relancer";
+"Automatic crackling repair" = "Réparation automatique du grésillement";
+"After many volume or equalizer changes, the sound is cut for half a second to realign the base. Never during a call" = "Après beaucoup de changements de volume ou d'égaliseur, le son se coupe une demi-seconde pour recaler la base. Jamais pendant un appel";

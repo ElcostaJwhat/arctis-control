@@ -1,4 +1,4 @@
-// Draws the NovaEQ icon (1024×1024 PNG).
+// Draws the Arctis Control icon (1024×1024 PNG).
 // Usage: swift scripts/make-icon.swift <output.png>
 import AppKit
 
@@ -26,52 +26,43 @@ rgb(0x1A1033).setFill()
 shape.fill()
 ctx.restoreGState()
 
-// Background: night purple → blue gradient
+// Background: graphite
 ctx.saveGState()
 shape.addClip()
-NSGradient(colors: [rgb(0x2B1A5E), rgb(0x1B2F7A), rgb(0x0E4C8C)],
-           atLocations: [0, 0.55, 1], colorSpace: .sRGB)!
-    .draw(in: tile, angle: -60)
+NSGradient(colors: [rgb(0x17181B), rgb(0x3A3C42)], atLocations: [0, 1], colorSpace: .sRGB)!.draw(in: tile, angle: 90)
 
-// Soft glow behind the headphones
-let glow = CGGradient(colorsSpace: CGColorSpace(name: CGColorSpace.sRGB),
-                      colors: [rgb(0x7C5CFF, 0.6).cgColor, rgb(0x7C5CFF, 0.2).cgColor, rgb(0x7C5CFF, 0).cgColor] as CFArray,
-                      locations: [0, 0.5, 1])!
-ctx.drawRadialGradient(glow, startCenter: CGPoint(x: 512, y: 620), startRadius: 0,
-                       endCenter: CGPoint(x: 512, y: 620), endRadius: 380, options: [])
-
-// Equalizer bars at the bottom, cyan → pink gradient
-let bars: [CGFloat] = [0.35, 0.55, 0.8, 0.6, 0.4, 0.5, 0.75, 0.95, 0.65, 0.45]
-let barW: CGFloat = 38, gap: CGFloat = 22
-let totalW = CGFloat(bars.count) * barW + CGFloat(bars.count - 1) * gap
-let baseY: CGFloat = 190, maxH: CGFloat = 230
-for (i, h) in bars.enumerated() {
-    let x = (size - totalW) / 2 + CGFloat(i) * (barW + gap)
-    let r = CGRect(x: x, y: baseY, width: barW, height: maxH * h)
-    let bar = NSBezierPath(roundedRect: r, xRadius: barW / 2, yRadius: barW / 2)
-    ctx.saveGState()
-    bar.addClip()
-    NSGradient(colors: [rgb(0x22D3EE), rgb(0xA78BFA), rgb(0xF472B6)])!
-        .draw(in: CGRect(x: r.minX, y: baseY, width: barW, height: maxH), angle: 90)
-    ctx.restoreGState()
+// Volume dial: a 270° track, filled to three quarters with an orange gradient
+let center = CGPoint(x: 512, y: 512), radius: CGFloat = 285, width: CGFloat = 50
+func arc(from start: CGFloat, to end: CGFloat) -> CGPath {
+    let p = CGMutablePath()
+    p.addArc(center: center, radius: radius, startAngle: start * .pi / 180, endAngle: end * .pi / 180, clockwise: true)
+    return p
 }
+ctx.setLineCap(.round)
+ctx.setLineWidth(width)
+ctx.setStrokeColor(rgb(0xFFFFFF, 0.12).cgColor)
+ctx.addPath(arc(from: 225, to: -45))
+ctx.strokePath()
+ctx.saveGState()
+ctx.addPath(arc(from: 225, to: 20))
+ctx.replacePathWithStrokedPath()
+ctx.clip()
+NSGradient(colors: [rgb(0xFF4B1F), rgb(0xFF8A1F), rgb(0xFFC13B)])!.draw(in: tile, angle: 35)
+ctx.restoreGState()
 
-// White headphones (SF Symbol) with a light shadow
-let config = NSImage.SymbolConfiguration(pointSize: 400, weight: .semibold)
-    .applying(.init(paletteColors: [.white]))
-if let symbol = NSImage(systemSymbolName: "headphones", accessibilityDescription: nil)?
-    .withSymbolConfiguration(config) {
+// White headphones (SF Symbol) in the middle
+let config = NSImage.SymbolConfiguration(pointSize: 400, weight: .medium).applying(.init(paletteColors: [.white]))
+if let symbol = NSImage(systemSymbolName: "headphones", accessibilityDescription: nil)?.withSymbolConfiguration(config) {
     let s = symbol.size
-    let scale = 470 / max(s.width, s.height)
+    let scale = 330 / max(s.width, s.height)
     let w = s.width * scale, h = s.height * scale
-    let rect = CGRect(x: (size - w) / 2, y: 395, width: w, height: h)
-    ctx.setShadow(offset: CGSize(width: 0, height: -8), blur: 24, color: NSColor.black.withAlphaComponent(0.35).cgColor)
-    symbol.draw(in: rect)
+    ctx.setShadow(offset: CGSize(width: 0, height: -6), blur: 18, color: NSColor.black.withAlphaComponent(0.4).cgColor)
+    symbol.draw(in: CGRect(x: (size - w) / 2, y: (size - h) / 2, width: w, height: h))
 }
 
 // Glossy highlight at the top
 ctx.setShadow(offset: .zero, blur: 0, color: nil)
-NSGradient(colors: [NSColor.white.withAlphaComponent(0.16), NSColor.white.withAlphaComponent(0)])!
+NSGradient(colors: [NSColor.white.withAlphaComponent(0.08), NSColor.white.withAlphaComponent(0)])!
     .draw(in: CGRect(x: tile.minX, y: tile.midY, width: tile.width, height: tile.height / 2), angle: -90)
 ctx.restoreGState()
 

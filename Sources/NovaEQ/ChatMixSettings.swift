@@ -6,32 +6,30 @@ struct ChatMixSettings: View {
     @EnvironmentObject var state: AppState
 
     var body: some View {
-        SectionHeader("ChatMix")
-        if AppState.chatMixSupported {
-            InfoRow("ChatMix", help: "Press the volume dial on the base or the headset to switch it between volume and ChatMix, then turn it to balance game and chat apps") {
-                Toggle("", isOn: Binding(get: { state.chatMixEnabled }, set: { state.setChatMixEnabled($0) }))
-                    .toggleStyle(.switch)
-                    .labelsHidden()
-                    .controlSize(.mini)
-            }
-            if let error = state.chatMixError {
-                Text(error)
-                    .font(.system(size: 10))
-                    .foregroundStyle(.orange)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-            if state.chatMixEnabled {
-                InfoRow("Chat apps", help: "Every other app counts as game audio") {
-                    addMenu
+        Section("ChatMix") {
+            if AppState.chatMixSupported {
+                Toggle(isOn: Binding(get: { state.chatMixEnabled }, set: { state.setChatMixEnabled($0) })) {
+                    Text("ChatMix")
+                    Text("Press the volume dial on the base or the headset to switch it between volume and ChatMix, then turn it to balance game and chat apps")
                 }
-                ForEach(installedChatApps, id: \.bundleID) { app in
-                    ChatAppRow(app: app) { state.removeChatApp(app.bundleID) }
+                .toggleStyle(.switch)
+                if let error = state.chatMixError {
+                    Label(error, systemImage: "exclamationmark.triangle.fill").foregroundStyle(.orange)
                 }
+                if state.chatMixEnabled {
+                    LabeledContent {
+                        addMenu
+                    } label: {
+                        Text("Chat apps")
+                        Text("Every other app counts as game audio")
+                    }
+                    ForEach(installedChatApps, id: \.bundleID) { app in
+                        ChatAppRow(app: app) { state.removeChatApp(app.bundleID) }
+                    }
+                }
+            } else {
+                Text("ChatMix needs macOS 14.2 or later.").foregroundStyle(.secondary)
             }
-        } else {
-            Text("ChatMix needs macOS 14.2 or later.")
-                .font(.system(size: 10))
-                .foregroundStyle(.secondary)
         }
     }
 
@@ -79,22 +77,18 @@ struct AppInfo {
 private struct ChatAppRow: View {
     let app: AppInfo
     let onRemove: () -> Void
-    @State private var hovering = false
 
     var body: some View {
-        HStack(spacing: 7) {
-            Image(nsImage: app.icon).resizable().frame(width: 16, height: 16)
-            Text(verbatim: app.name).font(.system(size: 11)).lineLimit(1)
-            Spacer()
-            Button(action: onRemove) { Image(systemName: "minus.circle") }
+        LabeledContent {
+            Button(action: onRemove) { Image(systemName: "minus.circle.fill") }
                 .buttonStyle(.borderless)
                 .foregroundStyle(.secondary)
-                .opacity(hovering ? 1 : 0.4)
                 .help(Text("Remove"))
+        } label: {
+            HStack(spacing: 8) {
+                Image(nsImage: app.icon).resizable().frame(width: 20, height: 20)
+                Text(verbatim: app.name).lineLimit(1)
+            }
         }
-        .padding(.horizontal, 6)
-        .frame(height: 22)
-        .background(RoundedRectangle(cornerRadius: 5).fill(Color.primary.opacity(hovering ? 0.06 : 0)))
-        .onHover { hovering = $0 }
     }
 }

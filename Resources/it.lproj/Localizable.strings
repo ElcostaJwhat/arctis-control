@@ -1,18 +1,15 @@
-/* NovaEQ – it */
+/* Arctis Control – it */
 
 "%@ (modified)" = "%@ (modificato)";
 "%@ dB · double-click to reset" = "%@ dB · doppio clic per azzerare";
 "%lld min" = "%lld min";
 "ANC" = "ANC";
-"Audio" = "Audio";
 "Auto power off" = "Spegnimento automatico";
 "Auto" = "Auto";
 "Base connected · headset off" = "Base collegata · cuffia spenta";
-"Base preset: %@" = "Preset della base: %@";
 "Base presets" = "Preset della base";
 "Base station display" = "Display della base";
 "Base station not connected" = "Base station non collegata";
-"Base volume" = "Volume della base";
 "Bass Boost" = "Bass Boost";
 "Bluetooth at power on" = "Bluetooth all'accensione";
 "Bluetooth calls" = "Chiamate Bluetooth";
@@ -23,7 +20,6 @@
 "Delete" = "Elimina";
 "Detailed" = "Dettagliata";
 "Dim after" = "Oscura dopo";
-"Equalizer" = "Equalizzatore";
 "Error" = "Errore";
 "FPS (footsteps)" = "FPS (passi)";
 "Flat" = "Flat";
@@ -41,10 +37,8 @@
 "Mic mute LED" = "LED microfono muto";
 "Mic volume" = "Volume microfono";
 "Microphone" = "Microfono";
-"Mode" = "Modalità";
 "More maximum volume; may add hiss and distortion" = "Più volume massimo; può aumentare fruscio e distorsione";
 "Music (V)" = "Musica (V)";
-"Name" = "Nome";
 "Never" = "Mai";
 "Not connected" = "Non collegato";
 "Off" = "Off";
@@ -54,8 +48,6 @@
 "Profile %lld" = "Profilo %lld";
 "Profile name" = "Nome del profilo";
 "Range" = "Range";
-"Rename profile" = "Rinomina profilo";
-"Rename" = "Rinomina";
 "Rename…" = "Rinomina…";
 "Reset" = "Azzera";
 "Save as…" = "Salva come…";
@@ -74,25 +66,14 @@
 "Unsaved" = "Non salvato";
 "Update" = "Aggiorna";
 "Voice / Podcast" = "Voce / Podcast";
-"Wireless" = "Collegamento wireless";
-"e.g. Movie night" = "es. Film serale";
-"preset" = "preset";
 
 /* Dashboard redesign */
-"App" = "App";
-"Battery" = "Batteria";
 "Charged" = "Carica";
 "Charging" = "In carica";
-"GitHub" = "GitHub";
 "No data yet" = "Nessun dato";
-"Noise control" = "Controllo rumore";
 "Profiles" = "Profili";
-"Quit NovaEQ" = "Esci da NovaEQ";
 "Overview" = "Panoramica";
-"Spare battery" = "Batteria di scorta";
-"Status" = "Stato";
-"Transp." = "Trasp.";
-"Version" = "Versione";
+"Spare" = "Di riserva";
 
 /* ChatMix */
 "Add" = "Aggiungi";
@@ -107,16 +88,48 @@
 "The headset is not available as an audio device" = "La cuffia non è disponibile come dispositivo audio";
 
 /* Updates */
-"Check for updates" = "Controlla aggiornamenti";
-"Copied — paste it in Terminal" = "Copiato — incollalo nel Terminale";
-"Copy %@" = "Copia %@";
-"Download" = "Scarica";
-"NovaEQ %@ is available" = "NovaEQ %@ è disponibile";
-"Once a day NovaEQ asks GitHub for the latest version. Nothing else is sent." = "Una volta al giorno NovaEQ chiede a GitHub l'ultima versione. Nient'altro viene inviato.";
 "Headset off: your choice is applied when you turn it on" = "Cuffia spenta: la scelta viene applicata quando la accendi";
 "Not supported yet" = "Non ancora supportata";
-"NovaEQ found your %@, but it only supports the Arctis Nova Pro Wireless for now." = "NovaEQ ha trovato la tua %@, ma per ora supporta solo le Arctis Nova Pro Wireless.";
-"Ask for support on GitHub" = "Chiedi il supporto su GitHub";
 "Game presets" = "Preset dei giochi";
 "Experimental support for this model." = "Supporto sperimentale per questo modello.";
-"Report a problem" = "Segnala un problema";
+
+/* Battery notification, sidetone in Discord calls */
+"Max in Discord calls" = "Massimo nelle chiamate Discord";
+"Sets the sidetone to High when a Discord call starts and turns it off when the call ends" = "Imposta il sidetone su Alto all'inizio di una chiamata Discord e lo disattiva alla fine";
+"Notify at %lld%% battery" = "Notifica al %lld%% di batteria";
+"Swapping the battery before it is empty makes it last longer" = "Cambiare la batteria prima che sia scarica la fa durare di più";
+"Headset battery at %lld%%" = "Batteria delle cuffie al %lld%%";
+"Swap it now to make it last longer. Spare battery: %lld%%." = "Cambiala ora per farla durare di più. Batteria di riserva: %lld%%.";
+"Swap it now to make it last longer." = "Cambiala ora per farla durare di più.";
+
+/* Keyboard volume keys */
+"Keyboard volume keys" = "Tasti volume della tastiera";
+"The Mac volume keys change the base volume while the headset is the sound output." = "I tasti volume del Mac regolano il volume della base quando le cuffie sono l'uscita audio.";
+"Allow in Accessibility…" = "Consenti in Accessibilità…";
+
+/* Arctis Control interface */
+"My profiles" = "I miei profili";
+"Presets" = "Preset";
+"Volume" = "Volume";
+"Sound" = "Suono";
+"General" = "Generali";
+"Wireless mode" = "Modalità wireless";
+"Battery, last 12 hours" = "Batteria, ultime 12 ore";
+"Based on" = "Basato su";
+"Quit Arctis Control" = "Esci da Arctis Control";
+"Found your %@, but only the Arctis Nova Pro Wireless is supported for now." = "%@ rilevato, ma per ora è supportato solo l’Arctis Nova Pro Wireless.";
+"Volume step" = "Passo del volume";
+"How much each key press changes the volume, out of the 56 levels of the base" = "Quanti livelli cambia ogni pressione, sui 56 della base";
+
+/* Mute and troubleshooting */
+"Mute" = "Disattiva audio";
+"Unmute" = "Riattiva audio";
+"Muted" = "Muto";
+"Troubleshooting" = "Risoluzione problemi";
+"Restart the sound" = "Riavvia l'audio";
+"If the headset crackles, try this first. The sound stops for about 2 seconds" = "Da provare per primo se le cuffie gracchiano. L'audio si ferma per circa 2 secondi";
+"Restart the wireless link" = "Riavvia il collegamento wireless";
+"If it still crackles. The headset may disconnect for a few seconds" = "Se gracchiano ancora. Le cuffie possono scollegarsi per qualche secondo";
+"Restart" = "Riavvia";
+"Automatic crackling repair" = "Riparazione automatica del gracchio";
+"After many volume or equalizer changes, the sound is cut for half a second to realign the base. Never during a call" = "Dopo molte modifiche al volume o all'equalizzatore, l'audio si ferma mezzo secondo per riallineare la base. Mai durante una chiamata";

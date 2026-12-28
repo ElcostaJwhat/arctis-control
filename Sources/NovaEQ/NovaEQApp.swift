@@ -17,16 +17,17 @@ struct NovaEQApp: App {
         MenuBarExtra {
             PanelView().environmentObject(state)
         } label: {
-            MenuBarLabel(state: state)
+            MenuBarLabel(state: state, audio: state.audio)
         }
         .menuBarExtraStyle(.window)
     }
 }
 
-/// The menu bar item: headphones + a two-line widget (noise mode over battery),
-/// rendered to a template image so macOS tints it like any other status item.
+/// The menu bar item: headphones and the battery level, rendered to a template image
+/// so macOS tints it like any other status item.
 struct MenuBarLabel: View {
     @ObservedObject var state: AppState
+    @ObservedObject var audio: HeadsetAudio
 
     var body: some View {
         Image(nsImage: render())
@@ -34,45 +35,27 @@ struct MenuBarLabel: View {
 
     private func render() -> NSImage {
         let s = state.settings
-        let headsetOn = state.connected && s.headsetConnected == true
-        let widget = MenuBarWidget(
-            connected: state.connected,
-            top: headsetOn ? modeLabel(s.noiseMode) : nil,
-            bottom: headsetOn ? s.headsetBattery.map { "\($0)%" } : nil
-        )
-        let renderer = ImageRenderer(content: widget)
+        let battery = state.connected && s.headsetConnected == true ? s.headsetBattery : nil
+        let renderer = ImageRenderer(content: MenuBarWidget(connected: state.connected, muted: audio.muted, battery: battery))
         renderer.scale = NSScreen.main?.backingScaleFactor ?? 2
         let image = renderer.nsImage ?? NSImage(systemSymbolName: "headphones", accessibilityDescription: nil)!
         image.isTemplate = true
+        image.accessibilityDescription = "Arctis Control" + (battery.map { ", \($0)%" } ?? "")
         return image
-    }
-
-    private func modeLabel(_ mode: NovaSettings.NoiseMode?) -> String {
-        switch mode {
-        case .anc?: return "ANC"
-        case .transparency?: return String(localized: "Transp.")
-        case .off?: return String(localized: "Off")
-        case nil: return "NOVA"
-        }
     }
 }
 
 struct MenuBarWidget: View {
     let connected: Bool
-    let top: String?
-    let bottom: String?
+    let muted: Bool
+    let battery: Int?
 
     var body: some View {
-        HStack(spacing: 3) {
-            Image(systemName: connected ? "headphones" : "headphones.slash")
-                .font(.system(size: 13, weight: .medium))
-            if let top, let bottom {
-                VStack(alignment: .leading, spacing: -2) {
-                    Text(verbatim: top.uppercased())
-                        .font(.system(size: 7, weight: .bold))
-                    Text(verbatim: bottom)
-                        .font(.system(size: 10, weight: .semibold).monospacedDigit())
-                }
+        HStack(spacing: 4) {
+            Image(systemName: muted ? "speaker.slash.circle.fill" : connected ? "headphones.circle.fill" : "headphones.circle")
+                .font(.system(size: 15, weight: .medium))
+            if let battery {
+                Text(verbatim: "\(battery)%").font(.system(size: 12, weight: .medium).monospacedDigit())
             }
         }
         .foregroundStyle(.black)
@@ -92,7 +75,7 @@ enum PreviewWindow {
             .environmentObject(AppState.shared))
         let w = NSWindow(contentRect: NSRect(origin: .zero, size: host.fittingSize),
                          styleMask: [.titled, .closable], backing: .buffered, defer: false)
-        w.title = "NovaEQ"
+        w.title = "Arctis Control"
         w.contentView = host
         w.isReleasedWhenClosed = false
         w.center()

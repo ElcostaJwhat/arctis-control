@@ -11,6 +11,7 @@ let package = Package(
         .executableTarget(name: "NovaEQ", dependencies: ["NovaCore"]),
         // Small CLI for testing and scripting
         .executableTarget(name: "novaeq-cli", dependencies: ["NovaCore"]),
+        .testTarget(name: "NovaCoreTests", dependencies: ["NovaCore"]),
     ],
     swiftLanguageModes: [.v5]
 )

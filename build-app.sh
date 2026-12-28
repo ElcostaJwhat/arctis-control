@@ -1,22 +1,22 @@
 #!/bin/zsh
-# Builds NovaEQ.app (universal: Apple Silicon + Intel).
-#   ./build-app.sh             → build/NovaEQ.app
+# Builds Arctis Control.app (universal: Apple Silicon + Intel).
+#   ./build-app.sh             → build/Arctis Control.app
 #   ./build-app.sh --install   → also copies it to ~/Applications
 set -euo pipefail
 cd "${0:A:h}"
 
 VERSION=$(cat VERSION)
-BUNDLE_ID="io.github.alessandroros.novaeq"
+BUNDLE_ID="local.arctis-control"
 ARCHS=(--arch arm64 --arch x86_64)
 
 swift build -c release "${ARCHS[@]}" --product NovaEQ
 swift build -c release "${ARCHS[@]}" --product novaeq-cli
 BIN=$(swift build -c release "${ARCHS[@]}" --show-bin-path)
 
-APP=build/NovaEQ.app
+APP="build/Arctis Control.app"
 rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
-cp "$BIN/NovaEQ" "$APP/Contents/MacOS/NovaEQ"
+cp "$BIN/NovaEQ" "$APP/Contents/MacOS/ArctisControl"
 cp "$BIN/novaeq-cli" build/novaeq-cli
 
 # Icon: Resources/icon-1024.png (regenerate with scripts/make-icon.swift) → AppIcon.icns
@@ -37,10 +37,10 @@ cat > "$APP/Contents/Info.plist" <<PLIST
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-  <key>CFBundleName</key><string>NovaEQ</string>
-  <key>CFBundleDisplayName</key><string>NovaEQ</string>
+  <key>CFBundleName</key><string>Arctis Control</string>
+  <key>CFBundleDisplayName</key><string>Arctis Control</string>
   <key>CFBundleIdentifier</key><string>${BUNDLE_ID}</string>
-  <key>CFBundleExecutable</key><string>NovaEQ</string>
+  <key>CFBundleExecutable</key><string>ArctisControl</string>
   <key>CFBundlePackageType</key><string>APPL</string>
   <key>CFBundleIconFile</key><string>AppIcon</string>
   <key>CFBundleDevelopmentRegion</key><string>en</string>
@@ -51,18 +51,18 @@ cat > "$APP/Contents/Info.plist" <<PLIST
   <key>LSMinimumSystemVersion</key><string>14.0</string>
   <key>LSUIElement</key><true/>
   <key>NSHighResolutionCapable</key><true/>
-  <key>NSAudioCaptureUsageDescription</key><string>ChatMix sets separate volumes for game and chat apps. NovaEQ only adjusts the audio going to your headset; nothing is recorded or stored.</string>
-  <key>NSHumanReadableCopyright</key><string>GPL-3.0 · Not affiliated with SteelSeries</string>
+  <key>NSAudioCaptureUsageDescription</key><string>ChatMix sets separate volumes for game and chat apps. Arctis Control only adjusts the audio going to your headset; nothing is recorded or stored.</string>
+  <key>NSHumanReadableCopyright</key><string>GPL-3.0 · Modified copy of NovaEQ by alessandroros · Not affiliated with SteelSeries</string>
 </dict>
 </plist>
 PLIST
 
-# Signature. Releases are signed with a self-signed "NovaEQ Code Signing" certificate kept in the
+# Signature. Releases are signed with a self-signed "Arctis Control Code Signing" certificate kept in the
 # maintainer's keychain: its identity is stable across builds, so macOS keeps the permissions
 # (audio capture for ChatMix) after an update. Without it (e.g. building from source) the app is
 # signed ad-hoc and works the same, but macOS asks for the permission again after each rebuild.
 # Override with NOVAEQ_SIGN_IDENTITY="…" (e.g. a Developer ID Application certificate).
-IDENTITY="${NOVAEQ_SIGN_IDENTITY:-NovaEQ Code Signing}"
+IDENTITY="${NOVAEQ_SIGN_IDENTITY:-Arctis Control Code Signing}"
 if security find-identity -p codesigning | grep -q "\"$IDENTITY\""; then
   codesign --force --sign "$IDENTITY" "$APP"
   echo "Signed with \"$IDENTITY\""
@@ -73,9 +73,9 @@ fi
 echo "Built $APP ($VERSION)"
 
 if [[ "${1:-}" == "--install" ]]; then
-  pkill -f "Applications/NovaEQ.app/Contents/MacOS/NovaEQ" || true
+  pkill -f "Applications/Arctis Control.app/Contents/MacOS/ArctisControl" || true
   mkdir -p ~/Applications
-  rm -rf ~/Applications/NovaEQ.app
+  rm -rf ~/Applications/"Arctis Control.app"
   cp -R "$APP" ~/Applications/
-  echo "Installed to ~/Applications/NovaEQ.app"
+  echo "Installed to ~/Applications/"Arctis Control.app""
 fi

@@ -1,113 +1,148 @@
 import NovaCore
 import SwiftUI
 
-/// Settings page: base station controls (everything except the gaming features) and app options.
+/// Settings page, laid out like System Settings
 struct SettingsView: View {
     @EnvironmentObject var state: AppState
-    @ObservedObject private var updates = UpdateChecker.shared
     private var s: NovaSettings { state.settings }
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 4) {
-                Group {
-                    SectionHeader("Microphone")
-                    InfoRow("Sidetone", help: "How much of your own voice you hear in the headset") {}
-                    PillPicker(options: [
-                        .init(value: 0, title: "Off"), .init(value: 1, title: "Low"),
-                        .init(value: 2, title: "Medium"), .init(value: 3, title: "High"),
-                    ], selection: s.sidetone) { v in state.set(.sidetone, v) { $0.sidetone = v } }
-                    levelRow("Mic volume", value: s.micVolume) { v in state.set(.micVolume, v) { $0.micVolume = v } }
-                    if state.hasWireless {
-                        levelRow("Mic mute LED", value: s.micLEDBrightness) { v in
-                            state.set(.micLEDBrightness, v) { $0.micLEDBrightness = v }
-                        }
-                    }
-
-                    SectionHeader("Audio")
-                    if state.hasWireless {
-                        levelRow("Transparency level", value: s.transparencyLevel) { v in
-                            state.set(.transparencyLevel, v) { $0.transparencyLevel = v }
-                        }
-                    }
-                    toggleRow("High gain", help: "More maximum volume; may add hiss and distortion", isOn: s.highGain) { on in
-                        state.set(.highGain, on ? 2 : 1) { $0.highGain = on }
-                    }
-                    InfoRow("Base volume") { Text(s.volumePercent.map { "\($0)%" } ?? "–") }
-                    InfoRow("Surround") { Text(s.surround == true ? "On" : "Off") }
-                }
-                .disabled(!state.connected)
-
-                ChatMixSettings()
-
-                if state.hasWireless { wirelessSection }
-
-                Group {
-                    SectionHeader("Base station display")
-                    levelRow("Brightness", value: s.oledBrightness) { v in
-                        state.set(.oledBrightness, v) { $0.oledBrightness = v }
-                    }
-                    timerRow("Dim after", value: s.dimTimerMinutes) { m in
-                        state.set(.dimTimer, Int(NovaSettings.timerEnum(forMinutes: m))) { $0.dimTimerMinutes = m }
-                    }
-                    if state.hasWireless {
-                        InfoRow("Home screen") {}
-                        PillPicker(options: [.init(value: false, title: "Detailed"), .init(value: true, title: "Simple")],
-                                   selection: s.simpleHomeScreen) { simple in
-                            state.set(.homeScreen, simple ? 1 : 0) { $0.simpleHomeScreen = simple }
-                        }
-                    }
-                }
-                .disabled(!state.connected)
-
-                SectionHeader("App")
-                toggleRow("Open at login", isOn: state.launchAtLogin) { state.setLaunchAtLogin($0) }
-                InfoRow("Language") { LanguageMenu() }
-                InfoRow("Version") { Text(verbatim: appVersion) }
-                UpdateRow()
-                toggleRow("Check for updates", help: "Once a day NovaEQ asks GitHub for the latest version. Nothing else is sent.",
-                          isOn: updates.enabled) { updates.setEnabled($0) }
-                HStack(spacing: 8) {
-                    Link(destination: URL(string: "https://github.com/alessandroros/NovaEQ")!) {
-                        Label("GitHub", systemImage: "arrow.up.right.square")
-                    }
-                    Button { NSApp.terminate(nil) } label: {
-                        Label("Quit NovaEQ", systemImage: "power")
-                    }
-                }
-                .buttonStyle(ChipButtonStyle())
-                .padding(.top, 8)
+        Form {
+            Group {
+                soundSection
+                microphoneSection
             }
-            .padding(.vertical, 2)
-            .padding(.bottom, 8)
+            .disabled(!state.connected)
+            ChatMixSettings()
+            if state.hasWireless { headsetSection.disabled(!state.connected) }
+            displaySection.disabled(!state.connected)
+            if state.hasWireless { TroubleshootingSection(audio: state.audio) }
+            generalSection
         }
+        .formStyle(.grouped)
+        .scrollContentBackground(.hidden)
         .scrollIndicators(.never)
+        .controlSize(.small)
         // `--scroll-end` opens the page scrolled to the bottom (design snapshots)
         .defaultScrollAnchor(CommandLine.arguments.contains("--scroll-end") ? .bottom : .top)
     }
 
-    /// Headset radio, power and Bluetooth: only the wireless base has them
-    private var wirelessSection: some View {
-        Group {
-            SectionHeader("Wireless")
-                InfoRow("Mode", help: "Speed: lowest latency (gaming). Range: more stable connection over a longer distance, ideal for music") {}
-                PillPicker(options: [.init(value: false, title: "Speed"), .init(value: true, title: "Range")],
-                           selection: s.rangeMode) { range in
-                    state.set(.wirelessMode, range ? 1 : 0) { $0.rangeMode = range }
+    private var soundSection: some View {
+        Section("Sound") {
+            if state.hasWireless {
+                toggle("Keyboard volume keys", "The Mac volume keys change the base volume while the headset is the sound output.",
+                       isOn: state.volumeKeysEnabled, set: state.setVolumeKeysEnabled)
+                if state.volumeKeysEnabled {
+                    VolumeKeysPermission(keys: state.volumeKeys)
+                    Picker(selection: Binding(get: { state.volumeStep }, set: { state.setVolumeStep($0) })) {
+                        ForEach(BaseVolume.steps, id: \.self) { n in
+                            Text(verbatim: "\(n)  (\(BaseVolume.percent(n))%)").tag(n)
+                        }
+                    } label: {
+                        Text("Volume step")
+                        Text("How much each key press changes the volume, out of the 56 levels of the base")
+                    }
                 }
-                timerRow("Auto power off", value: s.autoOffMinutes) { m in
-                    state.set(.autoOff, Int(NovaSettings.timerEnum(forMinutes: m))) { $0.autoOffMinutes = m }
+            }
+            toggle("High gain", "More maximum volume; may add hiss and distortion", isOn: s.highGain) { on in
+                state.set(.highGain, on ? 2 : 1) { $0.highGain = on }
+            }
+            if state.hasWireless {
+                level("Transparency level", value: s.transparencyLevel) { v in
+                    state.set(.transparencyLevel, v) { $0.transparencyLevel = v }
                 }
-                InfoRow("Bluetooth") { Text(bluetoothLabel) }
-                toggleRow("Bluetooth at power on", help: "Turns on the headset Bluetooth when you power it on",
-                          isOn: s.bluetoothOnStartup) { on in
-                    state.set(.bluetoothOnStartup, on ? 1 : 0) { $0.bluetoothOnStartup = on }
-                }
-                InfoRow("Bluetooth calls", help: "How the headset handles audio during Bluetooth calls") {}
-                PillPicker(options: [.init(value: 0, title: "Off"), .init(value: 1, title: "On"), .init(value: 2, title: "Auto")],
-                           selection: s.bluetoothCall) { v in state.set(.bluetoothCall, v) { $0.bluetoothCall = v } }
+            }
+            LabeledContent("Surround") { Text(s.surround == true ? "On" : "Off") }
         }
-        .disabled(!state.connected)
+    }
+
+    private var microphoneSection: some View {
+        Section("Microphone") {
+            Picker(selection: choice(s.sidetone) { v in state.set(.sidetone, v) { $0.sidetone = v } }) {
+                Text("Off").tag(Int?.some(0))
+                Text("Low").tag(Int?.some(1))
+                Text("Medium").tag(Int?.some(2))
+                Text("High").tag(Int?.some(3))
+            } label: {
+                Text("Sidetone")
+                Text("How much of your own voice you hear in the headset")
+            }
+            toggle("Max in Discord calls", "Sets the sidetone to High when a Discord call starts and turns it off when the call ends",
+                   isOn: state.callSidetoneEnabled, set: state.setCallSidetoneEnabled)
+            level("Mic volume", value: s.micVolume) { v in state.set(.micVolume, v) { $0.micVolume = v } }
+            if state.hasWireless {
+                level("Mic mute LED", value: s.micLEDBrightness) { v in
+                    state.set(.micLEDBrightness, v) { $0.micLEDBrightness = v }
+                }
+            }
+        }
+    }
+
+    /// Battery, radio and Bluetooth: only the wireless base has them
+    private var headsetSection: some View {
+        Section("Headset") {
+            toggle("Notify at \(BatteryAlert.threshold)% battery", "Swapping the battery before it is empty makes it last longer",
+                   isOn: state.batteryAlertEnabled, set: state.setBatteryAlertEnabled)
+            VStack(alignment: .leading, spacing: 6) {
+                Text("Battery, last 12 hours")
+                HistoryChart(values: state.batteryHistory.map { Double($0.percent) }).frame(height: 40)
+            }
+            Picker(selection: choice(s.rangeMode) { range in
+                state.set(.wirelessMode, range ? 1 : 0) { $0.rangeMode = range }
+            }) {
+                Text("Speed").tag(Bool?.some(false))
+                Text("Range").tag(Bool?.some(true))
+            } label: {
+                Text("Wireless mode")
+                Text("Speed: lowest latency (gaming). Range: more stable connection over a longer distance, ideal for music")
+            }
+            timer("Auto power off", value: s.autoOffMinutes) { m in
+                state.set(.autoOff, Int(NovaSettings.timerEnum(forMinutes: m))) { $0.autoOffMinutes = m }
+            }
+            LabeledContent("Bluetooth") { Text(bluetoothLabel) }
+            toggle("Bluetooth at power on", "Turns on the headset Bluetooth when you power it on", isOn: s.bluetoothOnStartup) { on in
+                state.set(.bluetoothOnStartup, on ? 1 : 0) { $0.bluetoothOnStartup = on }
+            }
+            Picker(selection: choice(s.bluetoothCall) { v in state.set(.bluetoothCall, v) { $0.bluetoothCall = v } }) {
+                Text("Off").tag(Int?.some(0))
+                Text("On").tag(Int?.some(1))
+                Text("Auto").tag(Int?.some(2))
+            } label: {
+                Text("Bluetooth calls")
+                Text("How the headset handles audio during Bluetooth calls")
+            }
+        }
+    }
+
+    private var displaySection: some View {
+        Section("Base station display") {
+            level("Brightness", value: s.oledBrightness) { v in state.set(.oledBrightness, v) { $0.oledBrightness = v } }
+            timer("Dim after", value: s.dimTimerMinutes) { m in
+                state.set(.dimTimer, Int(NovaSettings.timerEnum(forMinutes: m))) { $0.dimTimerMinutes = m }
+            }
+            if state.hasWireless {
+                Picker("Home screen", selection: choice(s.simpleHomeScreen) { simple in
+                    state.set(.homeScreen, simple ? 1 : 0) { $0.simpleHomeScreen = simple }
+                }) {
+                    Text("Detailed").tag(Bool?.some(false))
+                    Text("Simple").tag(Bool?.some(true))
+                }
+            }
+        }
+    }
+
+    private var generalSection: some View {
+        Section("General") {
+            toggle("Open at login", isOn: state.launchAtLogin, set: state.setLaunchAtLogin)
+            LanguagePicker()
+            LabeledContent("Based on") {
+                Link(destination: URL(string: "https://github.com/alessandroros/NovaEQ")!) {
+                    Text(verbatim: "NovaEQ \(appVersion)")
+                }
+            }
+            Button("Quit Arctis Control") { NSApp.terminate(nil) }
+                .frame(maxWidth: .infinity)
+        }
     }
 
     private var appVersion: String {
@@ -128,83 +163,81 @@ struct SettingsView: View {
 
     // MARK: - Rows
 
-    private func levelRow(_ title: LocalizedStringKey, value: Int?, set: @escaping (Int) -> Void) -> some View {
-        InfoRow(title) {
-            HStack(spacing: 6) {
+    /// Only real changes reach the headset
+    private func choice<T: Equatable>(_ value: T?, set: @escaping (T) -> Void) -> Binding<T?> {
+        Binding(get: { value }, set: { if let new = $0, new != value { set(new) } })
+    }
+
+    private func toggle(_ title: LocalizedStringKey, _ detail: LocalizedStringKey? = nil, isOn: Bool?,
+                        set: @escaping (Bool) -> Void) -> some View {
+        Toggle(isOn: Binding(get: { isOn ?? false }, set: { if $0 != isOn { set($0) } })) {
+            Text(title)
+            if let detail { Text(detail) }
+        }
+        .toggleStyle(.switch)
+    }
+
+    private func level(_ title: LocalizedStringKey, value: Int?, set: @escaping (Int) -> Void) -> some View {
+        LabeledContent(title) {
+            HStack(spacing: 8) {
                 Slider(value: Binding(get: { Double(value ?? 1) },
-                                      set: { let v = Int($0.rounded()); if v != value { set(v) } }),
-                       in: 1...10, step: 1)
-                    .controlSize(.mini)
-                    .frame(width: 110)
-                Text(value.map(String.init) ?? "–").frame(width: 18, alignment: .trailing)
+                                      set: { let v = Int($0.rounded()); if v != value { set(v) } }), in: 1...10)
+                    .labelsHidden()
+                    .frame(width: 100)
+                Text(verbatim: value.map(String.init) ?? "–").monospacedDigit().frame(width: 18, alignment: .trailing)
             }
         }
     }
 
-    private func toggleRow(_ title: LocalizedStringKey, help: LocalizedStringKey? = nil, isOn: Bool?,
-                           set: @escaping (Bool) -> Void) -> some View {
-        InfoRow(title, help: help) {
-            Toggle("", isOn: Binding(get: { isOn ?? false }, set: { if $0 != isOn { set($0) } }))
-                .toggleStyle(.switch)
-                .labelsHidden()
-                .controlSize(.mini)
-        }
-    }
-
-    private func timerRow(_ title: LocalizedStringKey, value: Int?, set: @escaping (Int) -> Void) -> some View {
-        InfoRow(title) {
-            Menu {
-                ForEach(NovaSettings.timerMinutes, id: \.self) { m in
-                    Button { if m != value { set(m) } } label: { timerLabel(m) }
-                }
-            } label: {
-                HStack(spacing: 3) {
-                    value.map { timerLabel($0) } ?? Text(verbatim: "–")
-                    Image(systemName: "chevron.up.chevron.down").font(.system(size: 8))
-                }
+    private func timer(_ title: LocalizedStringKey, value: Int?, set: @escaping (Int) -> Void) -> some View {
+        Picker(title, selection: choice(value, set: set)) {
+            ForEach(NovaSettings.timerMinutes, id: \.self) { m in
+                (m == 0 ? Text("Never") : Text("\(m) min")).tag(Int?.some(m))
             }
-            .menuStyle(.borderlessButton)
-            .menuIndicator(.hidden)
-            .fixedSize()
         }
-    }
-
-    private func timerLabel(_ minutes: Int) -> Text {
-        minutes == 0 ? Text("Never") : Text("\(minutes) min")
     }
 }
 
-/// "NovaEQ x.y is available" with a button: download page, or the brew command for Homebrew installs
-private struct UpdateRow: View {
-    @ObservedObject private var updates = UpdateChecker.shared
-    @State private var copied = false
+/// Two things to try when the headset crackles, from the lightest
+private struct TroubleshootingSection: View {
+    @EnvironmentObject var state: AppState
+    @ObservedObject var audio: HeadsetAudio
 
     var body: some View {
-        if let release = updates.available {
-            VStack(alignment: .leading, spacing: 6) {
-                HStack(spacing: 6) {
-                    Image(systemName: "arrow.down.circle.fill").foregroundStyle(Color.accentColor)
-                    Text("NovaEQ \(release.version) is available").font(.system(size: 11, weight: .semibold))
-                }
-                if updates.installedWithBrew {
-                    Button {
-                        updates.install()
-                        copied = true
-                    } label: {
-                        Label(copied ? "Copied — paste it in Terminal" : "Copy \(UpdateChecker.brewCommand)",
-                              systemImage: copied ? "checkmark" : "doc.on.doc")
-                    }
-                    .buttonStyle(ChipButtonStyle())
-                } else {
-                    Button(action: updates.install) {
-                        Label("Download", systemImage: "arrow.down.circle")
-                    }
-                    .buttonStyle(ChipButtonStyle())
-                }
+        Section("Troubleshooting") {
+            Toggle(isOn: Binding(get: { state.autoRepairEnabled }, set: { state.setAutoRepairEnabled($0) })) {
+                Text("Automatic crackling repair")
+                Text("After many volume or equalizer changes, the sound is cut for half a second to realign the base. Never during a call")
             }
-            .padding(8)
-            .background(RoundedRectangle(cornerRadius: 8).fill(Color.accentColor.opacity(0.12)))
-            .padding(.vertical, 2)
+            .toggleStyle(.switch)
+            row("Restart the sound", "If the headset crackles, try this first. The sound stops for about 2 seconds",
+                busy: audio.restarting) { Task { await audio.restartStream() } }
+            row("Restart the wireless link", "If it still crackles. The headset may disconnect for a few seconds",
+                busy: state.relinking, action: state.restartWirelessLink)
+        }
+        .disabled(!state.connected || audio.restarting || state.relinking)
+    }
+
+    private func row(_ title: LocalizedStringKey, _ detail: LocalizedStringKey, busy: Bool,
+                     action: @escaping () -> Void) -> some View {
+        LabeledContent {
+            if busy { ProgressView().controlSize(.small) } else { Button("Restart", action: action) }
+        } label: {
+            Text(title)
+            Text(detail)
+        }
+    }
+}
+
+/// Shown until macOS allows the app to receive the volume keys
+private struct VolumeKeysPermission: View {
+    @ObservedObject var keys: VolumeKeyTap
+
+    var body: some View {
+        if !keys.authorized {
+            Button(action: keys.requestPermission) {
+                Label("Allow in Accessibility…", systemImage: "exclamationmark.triangle.fill")
+            }
         }
     }
 }

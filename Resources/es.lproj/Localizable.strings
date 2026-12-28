@@ -1,18 +1,15 @@
-/* NovaEQ – es */
+/* Arctis Control – es */
 
 "%@ (modified)" = "%@ (modificado)";
 "%@ dB · double-click to reset" = "%@ dB · doble clic para restablecer";
 "%lld min" = "%lld min";
 "ANC" = "ANC";
-"Audio" = "Audio";
 "Auto power off" = "Apagado automático";
 "Auto" = "Auto";
 "Base connected · headset off" = "Base conectada · auriculares apagados";
-"Base preset: %@" = "Preajuste de la base: %@";
 "Base presets" = "Preajustes de la base";
 "Base station display" = "Pantalla de la base";
 "Base station not connected" = "Base no conectada";
-"Base volume" = "Volumen de la base";
 "Bass Boost" = "Graves potenciados";
 "Bluetooth at power on" = "Bluetooth al encender";
 "Bluetooth calls" = "Llamadas Bluetooth";
@@ -23,7 +20,6 @@
 "Delete" = "Eliminar";
 "Detailed" = "Detallada";
 "Dim after" = "Atenuar tras";
-"Equalizer" = "Ecualizador";
 "Error" = "Error";
 "FPS (footsteps)" = "FPS (pasos)";
 "Flat" = "Plano";
@@ -41,10 +37,8 @@
 "Mic mute LED" = "LED de micro silenciado";
 "Mic volume" = "Volumen del micro";
 "Microphone" = "Micrófono";
-"Mode" = "Modo";
 "More maximum volume; may add hiss and distortion" = "Más volumen máximo; puede añadir siseo y distorsión";
 "Music (V)" = "Música (V)";
-"Name" = "Nombre";
 "Never" = "Nunca";
 "Not connected" = "No conectado";
 "Off" = "Apagado";
@@ -54,8 +48,6 @@
 "Profile %lld" = "Perfil %lld";
 "Profile name" = "Nombre del perfil";
 "Range" = "Range";
-"Rename profile" = "Renombrar perfil";
-"Rename" = "Renombrar";
 "Rename…" = "Renombrar…";
 "Reset" = "Restablecer";
 "Save as…" = "Guardar como…";
@@ -74,25 +66,14 @@
 "Unsaved" = "Sin guardar";
 "Update" = "Actualizar";
 "Voice / Podcast" = "Voz / Podcast";
-"Wireless" = "Inalámbrico";
-"e.g. Movie night" = "p. ej. Noche de cine";
-"preset" = "preajuste";
 
 /* Dashboard redesign */
-"App" = "App";
-"Battery" = "Batería";
 "Charged" = "Cargada";
 "Charging" = "Cargando";
-"GitHub" = "GitHub";
 "No data yet" = "Sin datos aún";
-"Noise control" = "Control de ruido";
 "Profiles" = "Perfiles";
-"Quit NovaEQ" = "Salir de NovaEQ";
 "Overview" = "Resumen";
-"Spare battery" = "Batería de repuesto";
-"Status" = "Estado";
-"Transp." = "Transp.";
-"Version" = "Versión";
+"Spare" = "De repuesto";
 
 /* ChatMix */
 "Add" = "Añadir";
@@ -107,16 +88,48 @@
 "The headset is not available as an audio device" = "Los auriculares no están disponibles como dispositivo de audio";
 
 /* Updates */
-"Check for updates" = "Buscar actualizaciones";
-"Copied — paste it in Terminal" = "Copiado: pégalo en Terminal";
-"Copy %@" = "Copiar %@";
-"Download" = "Descargar";
-"NovaEQ %@ is available" = "NovaEQ %@ está disponible";
-"Once a day NovaEQ asks GitHub for the latest version. Nothing else is sent." = "Una vez al día NovaEQ consulta a GitHub la última versión. No se envía nada más.";
 "Headset off: your choice is applied when you turn it on" = "Auriculares apagados: se aplica al encenderlos";
 "Not supported yet" = "Aún no compatible";
-"NovaEQ found your %@, but it only supports the Arctis Nova Pro Wireless for now." = "NovaEQ ha encontrado tus %@, pero por ahora solo es compatible con los Arctis Nova Pro Wireless.";
-"Ask for support on GitHub" = "Pedir compatibilidad en GitHub";
 "Game presets" = "Presets de juegos";
 "Experimental support for this model." = "Compatibilidad experimental con este modelo.";
-"Report a problem" = "Informar de un problema";
+
+/* Battery notification, sidetone in Discord calls */
+"Max in Discord calls" = "Máximo en llamadas de Discord";
+"Sets the sidetone to High when a Discord call starts and turns it off when the call ends" = "Pone el sidetone en Alto al empezar una llamada de Discord y lo desactiva al terminar";
+"Notify at %lld%% battery" = "Notificar al %lld%% de batería";
+"Swapping the battery before it is empty makes it last longer" = "Cambiar la batería antes de que se agote alarga su vida útil";
+"Headset battery at %lld%%" = "Batería de los auriculares al %lld%%";
+"Swap it now to make it last longer. Spare battery: %lld%%." = "Cámbiala ahora para alargar su vida útil. Batería de repuesto: %lld%%.";
+"Swap it now to make it last longer." = "Cámbiala ahora para alargar su vida útil.";
+
+/* Keyboard volume keys */
+"Keyboard volume keys" = "Teclas de volumen del teclado";
+"The Mac volume keys change the base volume while the headset is the sound output." = "Las teclas de volumen del Mac cambian el volumen de la base cuando los auriculares son la salida de audio.";
+"Allow in Accessibility…" = "Permitir en Accesibilidad…";
+
+/* Arctis Control interface */
+"My profiles" = "Mis perfiles";
+"Presets" = "Preajustes";
+"Volume" = "Volumen";
+"Sound" = "Sonido";
+"General" = "General";
+"Wireless mode" = "Modo inalámbrico";
+"Battery, last 12 hours" = "Batería, últimas 12 horas";
+"Based on" = "Basado en";
+"Quit Arctis Control" = "Salir de Arctis Control";
+"Found your %@, but only the Arctis Nova Pro Wireless is supported for now." = "Se ha detectado %@, pero por ahora solo es compatible el Arctis Nova Pro Wireless.";
+"Volume step" = "Paso del volumen";
+"How much each key press changes the volume, out of the 56 levels of the base" = "Niveles que cambia cada pulsación, de los 56 de la base";
+
+/* Mute and troubleshooting */
+"Mute" = "Silenciar";
+"Unmute" = "Activar sonido";
+"Muted" = "Mudo";
+"Troubleshooting" = "Solución de problemas";
+"Restart the sound" = "Reiniciar el sonido";
+"If the headset crackles, try this first. The sound stops for about 2 seconds" = "Prueba esto primero si los auriculares crepitan. El sonido se corta unos 2 segundos";
+"Restart the wireless link" = "Reiniciar la conexión inalámbrica";
+"If it still crackles. The headset may disconnect for a few seconds" = "Si siguen crepitando. Los auriculares pueden desconectarse unos segundos";
+"Restart" = "Reiniciar";
+"Automatic crackling repair" = "Reparación automática del crepitar";
+"After many volume or equalizer changes, the sound is cut for half a second to realign the base. Never during a call" = "Tras muchos cambios de volumen o ecualizador, el sonido se corta medio segundo para realinear la base. Nunca durante una llamada";

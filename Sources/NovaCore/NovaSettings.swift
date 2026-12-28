@@ -22,6 +22,7 @@ public struct NovaSettings: Equatable, CustomStringConvertible {
     public var micVolume: Int?           // 1-10 (0 = muted)
     public var highGain: Bool?
     public var eqPreset: Int?            // 0-3 base presets, 4 custom, 5-18 game presets
+    public var volumeLevel: Int?         // 0 = silent, 56 = loudest
     public var volumePercent: Int?       // volume set on the base knob
     public var surround: Bool?
     // Base / display
@@ -66,7 +67,9 @@ public struct NovaSettings: Equatable, CustomStringConvertible {
 
         switch r[1] {
         case 0x20 where r.count >= 19: // audio settings
-            volumePercent = Int((Double(min(r[3], 56)) / 56 * 100).rounded())
+            let level = BaseVolume.converted(Int(r[3]))
+            volumeLevel = level
+            volumePercent = BaseVolume.percent(level)
             highGain = r[4] == 2
             surround = r[5] == 1
             eqPreset = Int(r[6])

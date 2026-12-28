@@ -1,3 +1,16 @@
+## Arctis Control (December 2026)
+
+Modified version of NovaEQ 1.3.1, with a new name, icon and interface.
+
+- **Keyboard volume keys** change the volume of the base, by 1 to 10 levels per press
+- **Volume slider and mute** in the panel; the menu bar icon shows when the headset is muted
+- **Discord calls**: the sidetone goes to High when a call starts and turns off when it ends
+- **Battery notification** at 25%
+- **Automatic crackling repair**: after many volume or equalizer changes, the USB audio stream is reopened once
+- Fewer USB messages while dragging sliders, and fewer writes to the base's memory
+- The base volume percentage was inverted: the base stores an attenuation (0 = loudest)
+- Removed: the update check and the Homebrew cask, which point to NovaEQ
+
 ## NovaEQ 1.3.1
 
 - **Noise control with the headset off**: pick Off, Transparency or ANC even while the headset is off. The headset ignores the base's setting when it powers on, so NovaEQ sends your choice as soon as it connects.
